@@ -1,0 +1,33 @@
+name: ML CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy-and-train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Deploy to GPU Cluster
+        uses: appleboy/scp-action@v0.1.4
+        with:
+          host: ${{ secrets.NODE_IP }}
+          username: ${{ secrets.NODE_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "."
+          target: "~/omni_train_workspace"
+
+      - name: Queue Experiment
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: ${{ secrets.NODE_IP }}
+          username: ${{ secrets.NODE_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/omni_train_workspace
+            pip install -r requirements.txt
+            python examples/train_llama_70b.py --queue-only
